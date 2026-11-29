@@ -1,4 +1,4 @@
-﻿{
+{
   "users": [
     {
       "radio_id": 200000,
@@ -21126,19 +21126,6 @@
       "dmr_id": 2310917
     },
     {
-      "radio_id": 2310917,
-      "callsign": "JZ09AHS",
-      "name": "ROKHMAN K2PI",
-      "fname": "ROKHMAN",
-      "surname": "K2PI",
-      "city": "",
-      "state": "",
-      "country": "Indonesia",
-      "remarks": "",
-      "id": 2310917,
-      "dmr_id": 2310917
-    },
-    {
       "radio_id": 2310920,
       "callsign": "JZ09AXY",
       "name": "SUSANTO K2PI",
@@ -22316,19 +22303,6 @@
       "surname": "krapdmr",
       "city": "BOGOR",
       "state": "JABAR",
-      "country": "Indonesia",
-      "remarks": "",
-      "id": 2321216,
-      "dmr_id": 2321216
-    },
-    {
-      "radio_id": 2321216,
-      "callsign": "JZ10EQW",
-      "name": "Jaksen eksel kolibu K2PI",
-      "fname": "Jaksen eksel kolibu",
-      "surname": "K2PI",
-      "city": "",
-      "state": "",
       "country": "Indonesia",
       "remarks": "",
       "id": 2321216,
@@ -24649,19 +24623,6 @@
       "dmr_id": 2351319
     },
     {
-      "radio_id": 2351319,
-      "callsign": "JZ13HAI",
-      "name": "RIJQI SADAM FAUZI K2PI",
-      "fname": "RIJQI SADAM FAUZI",
-      "surname": "K2PI",
-      "city": "",
-      "state": "",
-      "country": "Indonesia",
-      "remarks": "",
-      "id": 2351319,
-      "dmr_id": 2351319
-    },
-    {
       "radio_id": 2351320,
       "callsign": "JZ13XSI",
       "name": "WIWIK WIJANARKO K2PI",
@@ -24766,37 +24727,11 @@
       "dmr_id": 2351327
     },
     {
-      "radio_id": 2351327,
-      "callsign": "JZ27AMT",
-      "name": "Sudiarso K2PI",
-      "fname": "Sudiarso",
-      "surname": "K2PI",
-      "city": "",
-      "state": "",
-      "country": "Indonesia",
-      "remarks": "",
-      "id": 2351327,
-      "dmr_id": 2351327
-    },
-    {
       "radio_id": 2351328,
       "callsign": "JZ13BOV",
       "name": "SETYO PRAPTANTO krapdmr",
       "fname": "SETYO PRAPTANTO",
       "surname": "krapdmr",
-      "city": "",
-      "state": "",
-      "country": "Indonesia",
-      "remarks": "",
-      "id": 2351328,
-      "dmr_id": 2351328
-    },
-    {
-      "radio_id": 2351328,
-      "callsign": "JZ13BOV",
-      "name": "SETYO PRAPTANTO K2PI",
-      "fname": "SETYO PRAPTANTO",
-      "surname": "K2PI",
       "city": "",
       "state": "",
       "country": "Indonesia",
@@ -26372,19 +26307,6 @@
       "surname": "krapdmr",
       "city": "BALIKPAPAN",
       "state": "KALTIM",
-      "country": "Indonesia",
-      "remarks": "",
-      "id": 2641242,
-      "dmr_id": 2641242
-    },
-    {
-      "radio_id": 2641242,
-      "callsign": "JZ18ASD",
-      "name": "okky satrya nugraha K2PI",
-      "fname": "okky satrya nugraha",
-      "surname": "K2PI",
-      "city": "",
-      "state": "",
       "country": "Indonesia",
       "remarks": "",
       "id": 2641242,
@@ -58785,32 +58707,6 @@
       "remarks": "",
       "id": 9100412,
       "dmr_id": 9100412
-    },
-    {
-      "radio_id": "",
-      "callsign": "PC14RA",
-      "name": "Rio Arwandita K2PI",
-      "fname": "Rio Arwandita",
-      "surname": "K2PI",
-      "city": "",
-      "state": "",
-      "country": "Indonesia",
-      "remarks": "",
-      "id": "",
-      "dmr_id": ""
-    },
-    {
-      "radio_id": "",
-      "callsign": "PC64ANS",
-      "name": "MURIANSYAH K2PI",
-      "fname": "MURIANSYAH",
-      "surname": "K2PI",
-      "city": "",
-      "state": "",
-      "country": "Indonesia",
-      "remarks": "",
-      "id": "",
-      "dmr_id": ""
     }
   ]
 }
