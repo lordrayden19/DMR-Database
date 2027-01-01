@@ -18,7 +18,7 @@ Installer akan:
 5. Memasang integrasi systemd `ExecStartPost`.
 6. Menjalankan validasi dan merge pertama secara otomatis.
 
-Installer tidak menimpa file database resmi murni atau database pribadi yang sudah ada.
+Installer tidak menimpa file database resmi murni atau database pribadi yang sudah ada. File `DMRIds_custom.dat` akan diperbarui dari `DMRIds.dat` di GitHub pada kedua lokasi tujuan.
 
 ## Perintah utama sehari-hari
 
@@ -34,8 +34,9 @@ Perintah tersebut akan:
 3. Memperbarui konfigurasi systemd.
 4. Mengambil `user wpsd.csv` terbaru dari repository.
 5. Memvalidasi database pribadi.
-6. Menggabungkan database pribadi dengan snapshot database resmi WPSD.
-7. Menampilkan hasil pembaruan.
+6. Mengunduh `DMRIds.dat` terbaru dari GitHub dan memasangnya sebagai `/root/DMRIds_custom.dat` serta `/usr/local/etc/DMRIds_custom.dat`.
+7. Menggabungkan database pribadi dengan snapshot database resmi WPSD.
+8. Menampilkan hasil pembaruan.
 
 Perintah tambahan (opsional):
 
@@ -44,6 +45,15 @@ Perintah tambahan (opsional):
 | Periksa status integrasi | `sudo wpsd-dmr-status` |
 | Hanya perbarui database pribadi | `sudo update-private-db.sh` |
 | Backup database | `sudo backup.sh` |
+
+## Database DMRIds custom
+
+Pada instalasi baru maupun setiap menjalankan `sudo wpsd-dmr-update`, file `DMRIds.dat` dari repository akan diunduh dan disalin ke dua lokasi berikut:
+
+- `/root/DMRIds_custom.dat`
+- `/usr/local/etc/DMRIds_custom.dat`
+
+Kedua file diperbarui dari sumber GitHub yang sama agar isinya konsisten. Tidak perlu menjalankan dua perintah `wget` secara terpisah.
 
 ## Mekanisme database
 
