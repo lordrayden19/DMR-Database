@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Pemeriksaan ringkas integrasi database DMR WPSD."""
+import csv
+import os
+import subprocess
+import sys
+
+BASE = "/usr/local/etc"
+PRIVATE_DIR = BASE + "/private-dmr"
+FILES = {
+    "Database aktif": BASE + "/user.csv",
+    "Database resmi murni": PRIVATE_DIR + "/radioid-original.csv",
+    "Database pribadi": PRIVATE_DIR + "/private.csv",
+}
+HEADER = ["RADIO_ID", "CALLSIGN", "FIRST_NAME", "LAST_NAME", "CITY", "STATE", "COUNTRY"]
+
+def inspect(path, has_header):
+    if not os.path.isfile(path):
+        return "TIDAK ADA"
+    seen = set()
+    count = 0
+    invalid = 0
+    with open(path, newline="", encoding="utf-8-sig") as stream:
+        reader = csv.reader(stream)
+        first = next(reader, None)
+        if has_header:
+            if first != HEADER:
+                return "HEADER TIDAK VALID"
+        elif first is not None:
+            if len(first) != 7 or not first[0].strip().isdigit():
+                invalid += 1
+            else:
+                seen.add(first[0].strip())
+                count += 1
+        for row in reader:
+            if len(row) != 7 or not row[0].strip().isdigit():
+                invalid += 1
+                continue
+            rid = row[0].strip()
+            if rid in seen:
+                invalid += 1
+            seen.add(rid)
+            count += 1
+    return f"{count} data; baris/ID bermasalah: {invalid}"
+
+def main():
+    print("=== STATUS INTEGRASI DMR WPSD ===")
+    print(f"Database aktif         : {inspect(FILES['Database aktif'], False)}")
+    print(f"Database resmi murni   : {inspect(FILES['Database resmi murni'], True)}")
+    print(f"Database pribadi       : {inspect(FILES['Database pribadi'], True)}")
+    link = BASE + "/stripped.csv"
+    if os.path.islink(link):
+        print(f"stripped.csv           : {os.path.realpath(link)}")
+    else:
+        print("stripped.csv           : BUKAN symlink / TIDAK ADA")
+    for unit in ("wpsd-hostfile-update.service", "wpsd-hostfile-update.timer"):
+        result = subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True)
+        print(f"{unit:23}: {result.stdout.strip() or result.stderr.strip()}")
+    override = "/etc/systemd/system/wpsd-hostfile-update.service.d/override.conf"
+    print(f"ExecStartPost terpasang: {'YA' if os.path.isfile(override) else 'TIDAK'}")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
