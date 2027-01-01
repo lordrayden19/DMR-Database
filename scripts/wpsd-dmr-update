@@ -15,6 +15,7 @@ FILES=(wpsd-private-db-merge wpsd-hostfile-post-update update-private-db.sh back
 command -v curl >/dev/null || { echo "curl belum terpasang" >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 belum terpasang" >&2; exit 1; }
 
+echo "Mengunduh dan memvalidasi script integrasi terbaru..."
 for name in "${FILES[@]}"; do
   curl --fail --location --silent --show-error "$BASE_URL/$name" -o "$TMPDIR/$name"
   [[ -s "$TMPDIR/$name" ]] || { echo "File kosong: $name" >&2; exit 1; }
@@ -27,6 +28,9 @@ for name in "${FILES[@]}"; do
 done
 
 systemctl daemon-reload
-echo "Script integrasi berhasil diperbarui dari GitHub."
-"$BIN/wpsd-private-db-merge"
-echo "Pembaruan script dan pemeriksaan merge selesai."
+echo
+echo "Script integrasi berhasil diperbarui."
+echo "Mengambil database pribadi terbaru dari GitHub dan menjalankan merge..."
+"$BIN/update-private-db.sh"
+echo
+echo "UPDATE SELESAI: script dan database pribadi sudah diperbarui."
