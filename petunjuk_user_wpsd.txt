@@ -46,7 +46,7 @@ Sebelum merge pertama, pastikan file:
 ```
 berisi database resmi RadioID.net saja dan mempunyai header tujuh kolom.
 
-Jika file ini belum ada atau pernah tercampur database pribadi, pulihkan dari arsip hostfiles WPSD. Jangan menyalin /usr/local/etc/user.csv yang sudah digabungkan sebagai backup resmi.
+Jika file ini belum ada, installer akan mencoba memulihkan dari cache `/usr/local/etc/.hostfiles-cache/wpsd-hostfiles.tar.bz2` (anggota `user.csv.bz2`) dan memvalidasi header, kolom, serta ID duplikat. Jika cache tidak tersedia, pulihkan manual dari arsip hostfiles WPSD. Jika backup lama pernah tercampur database pribadi, pulihkan ulang. Jangan menyalin `/usr/local/etc/user.csv` yang sudah digabungkan sebagai backup resmi.
 
 ## 6. PENGGABUNGAN PERTAMA
 Setelah database resmi murni tersedia dan private.csv sudah tersedia:
