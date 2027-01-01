@@ -10,7 +10,7 @@ BASE_URL="https://raw.githubusercontent.com/lordrayden19/DMR-Database/main/scrip
 BIN="/usr/local/sbin"
 TMPDIR="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR"' EXIT
-FILES=(wpsd-private-db-merge wpsd-hostfile-post-update update-private-db.sh backup.sh wpsd-dmr-status)
+FILES=(wpsd-private-db-merge wpsd-hostfile-post-update update-private-db.sh backup.sh wpsd-dmr-update wpsd-dmr-status)
 
 command -v curl >/dev/null || { echo "curl belum terpasang" >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 belum terpasang" >&2; exit 1; }
