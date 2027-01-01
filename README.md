@@ -2,7 +2,7 @@
 
 Integrasi database DMR untuk WPSD. Menggabungkan database resmi RadioID.net yang diperbarui oleh WPSD dengan database pribadi dari repository ini.
 
-## Instalasi mandiri (satu kali copy-paste)
+## Instalasi perangkat baru (satu kali copy-paste)
 
 Jalankan di terminal SSH WPSD:
 
@@ -11,27 +11,39 @@ curl -fsSL https://raw.githubusercontent.com/lordrayden19/DMR-Database/main/scri
 ```
 
 Installer akan:
-1. Memastikan perangkat memiliki WPSD hostfile service, curl, Python 3, dan systemd.
-2. Mengunduh script integrasi terbaru dari GitHub.
-3. Mengunduh dan memvalidasi database pribadi jika belum ada.
-4. Memulihkan database resmi murni dari cache WPSD jika belum ada.
+1. Memeriksa kebutuhan WPSD, curl, Python 3, dan systemd.
+2. Mengunduh dan memasang script integrasi terbaru dari GitHub.
+3. Mengunduh serta memvalidasi database pribadi jika belum tersedia.
+4. Memulihkan database resmi murni dari cache WPSD jika belum tersedia.
 5. Memasang integrasi systemd `ExecStartPost`.
-6. Membuat penanda awal agar database aktif gabungan tidak dianggap database resmi.
-7. Memvalidasi dan menjalankan merge pertama secara otomatis.
-8. Menampilkan perintah operasional berikutnya.
+6. Menjalankan validasi dan merge pertama secara otomatis.
 
-Installer tidak menimpa file database resmi murni atau database pribadi yang sudah ada. Jika cache resmi tidak tersedia, installer tidak akan mengarang sumber resmi; pulihkan file resmi murni secara manual sebelum menjalankan merge.
+Installer tidak menimpa file database resmi murni atau database pribadi yang sudah ada.
 
-## Perintah sehari-hari
+## Perintah utama sehari-hari
+
+**Untuk memperbarui script integrasi sekaligus mengambil database pribadi terbaru dan menggabungkannya, cukup jalankan satu perintah:**
+
+```bash
+sudo wpsd-dmr-update
+```
+
+Perintah tersebut akan:
+1. Mengunduh versi terbaru seluruh script integrasi dari GitHub.
+2. Memvalidasi script dan memasangnya.
+3. Memperbarui konfigurasi systemd.
+4. Mengambil `user wpsd.csv` terbaru dari repository.
+5. Memvalidasi database pribadi.
+6. Menggabungkan database pribadi dengan snapshot database resmi WPSD.
+7. Menampilkan hasil pembaruan.
+
+Perintah tambahan (opsional):
 
 | Kebutuhan | Perintah |
 |---|---|
 | Periksa status integrasi | `sudo wpsd-dmr-status` |
-| Perbarui script integrasi dari GitHub dan jalankan merge | `sudo wpsd-dmr-update` |
-| Ambil database pribadi terbaru dari GitHub dan merge | `sudo update-private-db.sh` |
+| Hanya perbarui database pribadi | `sudo update-private-db.sh` |
 | Backup database | `sudo backup.sh` |
-
-**Perbedaan update:** `wpsd-dmr-update` memperbarui script integrasi. `update-private-db.sh` mengambil data terbaru dari `user wpsd.csv`. Pembaruan database pribadi tetap manual sesuai perintah operator.
 
 ## Mekanisme database
 
@@ -78,6 +90,6 @@ Setelah updater WPSD selesai dan marker `/usr/local/etc/.hostfiles-up` berubah, 
 
 Jalankan `sudo wpsd-dmr-status` untuk melihat jumlah data, validitas baris, symlink, dan status systemd.
 
-Jangan mengedit script inti `/usr/local/sbin/wpsd-hostfile-update`. Mekanisme post-update menggunakan perubahan mtime marker `.hostfiles-up`; rebuild paksa dari cache WPSD yang tidak mengubah marker mungkin tidak terdeteksi. Karena itu, pengujian pembaruan resmi nyata tetap diperlukan pada satu perangkat sebelum menganggap alur otomatis sepenuhnya teruji atau memasangnya pada perangkat lain.
+Jangan mengedit script inti `/usr/local/sbin/wpsd-hostfile-update`. Mekanisme post-update menggunakan perubahan mtime marker `.hostfiles-up`; rebuild paksa dari cache WPSD yang tidak mengubah marker mungkin tidak terdeteksi. Pengujian pembaruan resmi nyata tetap diperlukan pada satu perangkat sebelum menganggap alur otomatis sepenuhnya teruji.
 
 Gunakan dengan bijak.
