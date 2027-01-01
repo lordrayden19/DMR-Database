@@ -15,8 +15,9 @@ Installer akan:
 2. Mengunduh dan memasang script integrasi terbaru dari GitHub.
 3. Mengunduh serta memvalidasi database pribadi jika belum tersedia.
 4. Memulihkan database resmi murni dari cache WPSD jika belum tersedia.
-5. Memasang integrasi systemd `ExecStartPost`.
-6. Menjalankan validasi dan merge pertama secara otomatis.
+5. Mengunduh `DMRIds.dat` dan memasangnya di `/root/DMRIds_custom.dat` serta `/usr/local/etc/DMRIds_custom.dat`.
+6. Memasang integrasi systemd `ExecStartPost`.
+7. Menjalankan validasi dan merge pertama secara otomatis.
 
 Installer tidak menimpa file database resmi murni atau database pribadi yang sudah ada. File `DMRIds_custom.dat` akan diperbarui dari `DMRIds.dat` di GitHub pada kedua lokasi tujuan.
 
