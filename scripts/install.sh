@@ -109,6 +109,14 @@ PY
   fi
 fi
 
+# Unduh DMRIds.dat dan pasang di kedua lokasi yang digunakan WPSD.
+echo "Mengunduh DMRIds.dat..."
+curl --fail --location --silent --show-error \
+  "$BASE_URL/DMRIds.dat" -o "$TMPDIR/DMRIds_custom.dat"
+[[ -s "$TMPDIR/DMRIds_custom.dat" ]] || { echo "DMRIds.dat kosong atau gagal diunduh" >&2; exit 1; }
+install -m 0644 "$TMPDIR/DMRIds_custom.dat" /root/DMRIds_custom.dat
+install -m 0644 "$TMPDIR/DMRIds_custom.dat" "$ETC/DMRIds_custom.dat"
+
 # Pasang script setelah semua unduhan dan validasi awal selesai.
 for name in "${FILES[@]}"; do
   install -m 0755 "$TMPDIR/$name" "$BIN/$name"
