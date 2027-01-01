@@ -1,341 +1,116 @@
 # PANDUAN INTEGRASI DATABASE DMR WPSD
 ## RadioID.net + Database Pribadi GitHub
 
-**Tujuan**
+Repositori: https://github.com/lordrayden19/DMR-Database
 
-Menggabungkan database resmi RadioID.net dengan database DMR pribadi agar seluruh data dapat digunakan oleh WPSD.
+## 1. TUJUAN
+Menggabungkan database resmi RadioID.net dari WPSD dengan database pribadi GitHub.
+- Database resmi tetap diperbarui otomatis oleh WPSD.
+- Database pribadi diperbarui hanya saat diperintahkan.
+- Data pribadi menjadi prioritas apabila RADIO_ID sama.
+- Data resmi yang tidak bentrok tetap dipertahankan.
+- Hasil aktif: /usr/local/etc/user.csv (7 kolom tanpa header).
 
-Sistem dirancang agar:
+## 2. SCRIPT SIAP KLIK
+Semua script tersedia di [folder scripts](https://github.com/lordrayden19/DMR-Database/tree/main/scripts).
 
-1. Database resmi RadioID.net tetap diperbarui otomatis oleh WPSD.
-2. Database pribadi diperbarui hanya berdasarkan perintah manual.
-3. Database pribadi menjadi prioritas apabila RADIO_ID sama.
-4. Seluruh data resmi yang tidak bertabrakan tetap dipertahankan.
-5. Hasil penggabungan digunakan oleh `user.csv`.
-6. Pembaruan otomatis tidak merusak backup database resmi.
+- [install.sh](scripts/install.sh) — instalasi script dan integrasi systemd.
+- [wpsd-private-db-merge](scripts/wpsd-private-db-merge) — penggabungan database resmi dan pribadi.
+- [wpsd-hostfile-post-update](scripts/wpsd-hostfile-post-update) — dijalankan setelah updater WPSD.
+- [update-private-db.sh](scripts/update-private-db.sh) — mengunduh database pribadi terbaru dan merge.
+- [backup.sh](scripts/backup.sh) — membuat backup database.
 
----
+## 3. SUMBER DATABASE PRIBADI
+File: [user wpsd.csv](user%20wpsd.csv)
 
-## 1. SUMBER DATABASE
-
-**Database pribadi GitHub**
-
-```text
+Raw URL:
 https://raw.githubusercontent.com/lordrayden19/DMR-Database/refs/heads/main/user%20wpsd.csv
-```
 
-Format CSV:
-
-```csv
+Header input:
 RADIO_ID,CALLSIGN,FIRST_NAME,LAST_NAME,CITY,STATE,COUNTRY
-```
 
-Lokasi penyimpanan:
-
-```text
-/usr/local/etc/private-dmr/private.csv
-```
-
-## 2. STRUKTUR FILE
-
-```text
-/usr/local/etc/
-│
-├── user.csv
-├── stripped.csv
-│
-├── private-dmr/
-│   ├── private.csv
-│   ├── radioid-original.csv
-│   ├── last-hostfile-update
-│   │
-│   ├── backup/
-│   │   └── user-before-merge.csv
-│   │
-│   └── recovery/
-│
-└── ...
-```
-
-Keterangan:
-
-| File | Fungsi |
-|---|---|
-| `user.csv` | Database aktif hasil penggabungan |
-| `stripped.csv` | Symlink menuju user.csv |
-| `private.csv` | Database pribadi GitHub |
-| `radioid-original.csv` | Backup database resmi RadioID.net |
-| `last-hostfile-update` | Penanda waktu update resmi terakhir yang sudah diproses |
-| `backup/` | Penyimpanan backup |
-| `recovery/` | Folder pemulihan database |
-
-## 3. MEMBUAT FOLDER DAN MENGUNDUH DATABASE PRIBADI
-
-Buat folder:
+## 4. INSTALASI
+Persyaratan: root/sudo, curl, Python 3, systemd, dan unit WPSD wpsd-hostfile-update.service.
 
 ```bash
-sudo mkdir -p /usr/local/etc/private-dmr/backup
+curl -fsSL https://raw.githubusercontent.com/lordrayden19/DMR-Database/main/scripts/install.sh -o install.sh
+sudo bash install.sh
 ```
 
-Unduh database pribadi:
+Installer memasang script ke /usr/local/sbin dan membuat systemd drop-in ExecStartPost. Installer tidak menimpa backup resmi yang sudah ada.
 
-```bash
-sudo curl -L "https://raw.githubusercontent.com/lordrayden19/DMR-Database/refs/heads/main/user%20wpsd.csv" -o /usr/local/etc/private-dmr/private.csv
+## 5. BACKUP RESMI MURNI — WAJIB DIPERHATIKAN
+Sebelum merge pertama, pastikan file:
 ```
-
-Periksa hasil:
-
-```bash
-sudo wc -l /usr/local/etc/private-dmr/private.csv
+/usr/local/etc/private-dmr/radioid-original.csv
 ```
+berisi database resmi RadioID.net saja dan mempunyai header tujuh kolom.
 
-## 4. BACKUP DATABASE RESMI
+Jika file ini belum ada atau pernah tercampur database pribadi, pulihkan dari arsip hostfiles WPSD. Jangan menyalin /usr/local/etc/user.csv yang sudah digabungkan sebagai backup resmi.
 
-Simpan database resmi WPSD:
-
-```bash
-sudo cp /usr/local/etc/user.csv /usr/local/etc/private-dmr/radioid-original.csv
-```
-
-Backup database aktif:
-
-```bash
-sudo cp /usr/local/etc/user.csv /usr/local/etc/private-dmr/backup/user-before-merge.csv
-```
-
-**Penting:** `radioid-original.csv` harus berisi database resmi saja, bukan database yang sudah digabungkan.
-
-## 5. MEMBUAT SCRIPT PENGGABUNGAN
-
-Buat file:
-
-```bash
-sudo nano /usr/local/sbin/wpsd-private-db-merge
-```
-
-Isi dengan script Python penggabungan yang menggunakan:
-
-- `radioid-original.csv` sebagai sumber resmi.
-- `private.csv` sebagai sumber pribadi.
-- `user.csv` sebagai hasil akhir.
-- RADIO_ID sebagai kunci penggabungan.
-- Data pribadi sebagai prioritas.
-- Pengurutan berdasarkan RADIO_ID.
-- Output tujuh kolom tanpa header.
-
-Setelah menyimpan script, jalankan:
-
-```bash
-sudo chmod 755 /usr/local/sbin/wpsd-private-db-merge
-```
-
-Periksa sintaks:
-
-```bash
-sudo python3 -m py_compile /usr/local/sbin/wpsd-private-db-merge
-```
-
-Jalankan penggabungan:
-
+## 6. PENGGABUNGAN PERTAMA
+Setelah database resmi murni tersedia dan private.csv sudah tersedia:
 ```bash
 sudo /usr/local/sbin/wpsd-private-db-merge
 ```
 
-## 6. MEMBUAT SCRIPT POST-UPDATE
+Script memvalidasi kedua sumber, membuat backup user.csv lama, lalu menulis hasil secara atomik.
 
-Buat file:
-
+## 7. PEMBARUAN DATABASE PRIBADI
+Jika CSV pribadi di GitHub diperbarui, jalankan:
 ```bash
-sudo nano /usr/local/sbin/wpsd-hostfile-post-update
+sudo /usr/local/sbin/update-private-db.sh
 ```
+Script memvalidasi header, RADIO_ID dan duplikat, mencadangkan CSV pribadi sebelumnya, mengunduh versi terbaru, kemudian menjalankan merge. Jika merge gagal, CSV pribadi sebelumnya dipulihkan.
 
-Isi menggunakan script Python post-update yang:
-
-1. Membaca penanda `/usr/local/etc/.hostfiles-up`.
-2. Membandingkan waktu penanda dengan `last-hostfile-update`.
-3. Melewati proses jika tidak ada pembaruan resmi baru.
-4. Memvalidasi database resmi.
-5. Menyimpan database resmi ke `radioid-original.csv`.
-6. Menjalankan script penggabungan.
-7. Memperbarui catatan waktu setelah penggabungan berhasil.
-
-Simpan dan berikan izin:
-
+## 8. BACKUP MANUAL
 ```bash
-sudo chmod 755 /usr/local/sbin/wpsd-hostfile-post-update
+sudo /usr/local/sbin/backup.sh
 ```
+Backup disimpan di /usr/local/etc/private-dmr/backup dengan nama bertanggal.
 
-Periksa sintaks:
-
-```bash
-sudo python3 -m py_compile /usr/local/sbin/wpsd-hostfile-post-update
-```
-
-## 7. INTEGRASI DENGAN SYSTEMD WPSD
-
-Jalankan:
-
-```bash
-sudo systemctl edit wpsd-hostfile-update.service
-```
-
-Masukkan:
-
+## 9. INTEGRASI OTOMATIS WPSD
+Installer membuat systemd drop-in:
 ```ini
 [Service]
 ExecStartPost=/usr/local/sbin/wpsd-hostfile-post-update
 ```
+Post-update membandingkan mtime /usr/local/etc/.hostfiles-up dengan private-dmr/last-hostfile-update. Jika berubah:
+1. Memvalidasi database resmi yang dihasilkan updater WPSD.
+2. Menerima format WPSD tanpa header maupun format dengan header.
+3. Membuat snapshot resmi murni ber-header di radioid-original.csv.
+4. Menjalankan merge.
+5. Memperbarui state hanya setelah merge berhasil.
 
-Simpan, kemudian jalankan:
+Jika marker tidak berubah, penggabungan dilewati.
 
-```bash
-sudo systemctl daemon-reload
-```
+## 10. LOKASI FILE
+- /usr/local/etc/user.csv — database aktif gabungan, tanpa header.
+- /usr/local/etc/stripped.csv — symlink menuju user.csv.
+- /usr/local/etc/private-dmr/private.csv — database pribadi, ber-header.
+- /usr/local/etc/private-dmr/radioid-original.csv — backup resmi murni, ber-header.
+- /usr/local/etc/private-dmr/last-hostfile-update — penanda update terakhir yang diproses.
+- /usr/local/etc/private-dmr/backup/ — backup bertanggal.
 
-Periksa konfigurasi:
-
-```bash
-sudo systemctl cat wpsd-hostfile-update.service
-```
-
-## 8. INISIALISASI PENANDA UPDATE
-
-Setelah penggabungan pertama berhasil, buat penanda waktu:
-
-```bash
-sudo python3 -c 'import os; p="/usr/local/etc/.hostfiles-up"; s="/usr/local/etc/private-dmr/last-hostfile-update"; open(s,"w").write(str(os.stat(p).st_mtime_ns))'
-```
-
-Uji script:
-
-```bash
-sudo /usr/local/sbin/wpsd-hostfile-post-update
-```
-
-Jika belum ada update resmi baru, hasilnya:
-
-```text
-Tidak ada pembaruan resmi baru.
-Penggabungan dilewati.
-```
-
-## 9. PEMERIKSAAN DATABASE
-
-Periksa jumlah data:
-
+## 11. PEMERIKSAAN
 ```bash
 sudo wc -l /usr/local/etc/user.csv
-```
-
-Periksa salah satu RADIO_ID pribadi:
-
-```bash
 sudo grep '^280001,' /usr/local/etc/user.csv
-```
-
-Periksa database resmi:
-
-```bash
 sudo grep -c '^280001,' /usr/local/etc/private-dmr/radioid-original.csv
-```
-
-Untuk RADIO_ID pribadi tersebut, hasil pada backup resmi seharusnya `0`.
-
-Periksa symlink:
-
-```bash
 readlink -f /usr/local/etc/stripped.csv
-```
-
-Hasil:
-
-```text
-/usr/local/etc/user.csv
-```
-
-Periksa timer otomatis:
-
-```bash
+sudo systemctl cat wpsd-hostfile-update.service
 sudo systemctl status wpsd-hostfile-update.timer --no-pager
 ```
 
-## 10. CARA MEMPERBARUI DATABASE PRIBADI
+Untuk contoh RADIO_ID pribadi 280001, hasil pencarian pada backup resmi murni semestinya 0 jika ID itu hanya berasal dari database pribadi.
 
-Jika database pribadi di GitHub diperbarui, lakukan:
+## 12. ALUR KERJA
+Update otomatis: WPSD timer → updater resmi → post-update mendeteksi marker baru → backup resmi murni → merge resmi + pribadi → user.csv aktif.
 
-**1. Unduh database pribadi terbaru**
+Update pribadi: perintah manual → unduh CSV GitHub → validasi → merge → user.csv aktif.
 
-```bash
-sudo curl -L "https://raw.githubusercontent.com/lordrayden19/DMR-Database/refs/heads/main/user%20wpsd.csv" -o /usr/local/etc/private-dmr/private.csv
-```
-
-**2. Jalankan penggabungan**
-
-```bash
-sudo /usr/local/sbin/wpsd-private-db-merge
-```
-
-Database aktif akan diperbarui menggunakan database resmi terakhir yang tersimpan dan database pribadi terbaru.
-
----
-
-## 11. MEKANISME KERJA OTOMATIS
-
-```text
-WPSD Hostfile Timer
-        |
-        v
-WPSD Hostfile Updater
-        |
-        v
-Apakah database resmi diperbarui?
-        |
-   +----+----+
-   |         |
-  TIDAK      YA
-   |         |
-   v         v
-Lewati    Simpan database
-proses    resmi terbaru
-             |
-             v
-       Gabungkan database
-       resmi + pribadi
-             |
-             v
-       Perbarui user.csv
-             |
-             v
-       WPSD menggunakan
-       database gabungan
-```
-
-## 12. CATATAN PENTING
-
-- Jangan mengedit script inti `/usr/local/sbin/wpsd-hostfile-update`.
-- Gunakan systemd drop-in override.
-- Jangan mencampur database resmi dengan backup database pribadi.
-- Jangan menghapus file backup sebelum pengujian selesai.
-- Jangan menjalankan script post-update secara manual setelah pembaruan resmi tanpa memastikan penanda update sudah diinisialisasi.
-- Lakukan instalasi dan pengujian satu WPSD sampai selesai sebelum melanjutkan perangkat berikutnya.
-
-## HASIL AKHIR
-
-Sistem memiliki dua sumber database:
-
-**RadioID.net**
-- Diperbarui otomatis oleh WPSD.
-- Menjadi database resmi utama.
-
-**Database pribadi GitHub**
-- Diperbarui secara manual.
-- Memiliki prioritas ketika RADIO_ID sama.
-- Tetap dipertahankan saat database resmi diperbarui.
-
-Keduanya digabungkan menjadi:
-
-```text
-/usr/local/etc/user.csv
-```
-
-Dengan demikian, WPSD dapat menggunakan database resmi dan database pribadi secara bersamaan tanpa harus mengedit database secara manual setiap kali WPSD memperbarui hostfile.
+## 13. BATASAN
+- Jangan mengedit script inti /usr/local/sbin/wpsd-hostfile-update.
+- Marker mtime tidak mendeteksi rebuild paksa dari cache apabila WPSD tidak mengubah marker.
+- Uji pembaruan resmi nyata pada satu perangkat terlebih dahulu.
+- Jangan menghapus backup sebelum hasil pengujian dinyatakan benar.
