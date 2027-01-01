@@ -56,7 +56,7 @@ def main():
     fd, temp_path = tempfile.mkstemp(prefix=".user.csv-", dir=os.path.dirname(OUTPUT))
     try:
         with os.fdopen(fd, "w", newline="", encoding="utf-8") as stream:
-            csv.writer(stream, lineterminator="\\n").writerows(rows)
+            csv.writer(stream).writerows(rows)
             stream.flush()
             os.fsync(stream.fileno())
         os.chmod(temp_path, 0o644)
