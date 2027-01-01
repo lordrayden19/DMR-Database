@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Dipanggil oleh systemd setelah updater hostfile WPSD."""
+import csv
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+SOURCE = "/usr/local/etc/user.csv"
+BACKUP = "/usr/local/etc/private-dmr/radioid-original.csv"
+PRIVATE = "/usr/local/etc/private-dmr/private.csv"
+MARKER = "/usr/local/etc/.hostfiles-up"
+STATE = "/usr/local/etc/private-dmr/last-hostfile-update"
+MERGE = "/usr/local/sbin/wpsd-private-db-merge"
+HEADER = ["RADIO_ID", "CALLSIGN", "FIRST_NAME", "LAST_NAME", "CITY", "STATE", "COUNTRY"]
+
+def validate_wpsd_csv(path):
+    """WPSD biasanya menulis 7 kolom tanpa header; header juga diterima."""
+    count = 0
+    with open(path, newline="", encoding="utf-8-sig") as stream:
+        reader = csv.reader(stream)
+        first = next(reader, None)
+        if first is None:
+            raise RuntimeError("Database resmi kosong")
+        if first != HEADER:
+            if len(first) != 7 or not first[0].strip().isdigit():
+                raise RuntimeError("Baris pertama database resmi tidak valid")
+            count += 1
+        for line_number, row in enumerate(reader, start=2):
+            if len(row) != 7 or not row[0].strip().isdigit():
+                raise RuntimeError(f"Baris database resmi tidak valid: {line_number}")
+            count += 1
+    if count == 0:
+        raise RuntimeError("Database resmi tidak berisi data")
+    return count
+
+def atomic_backup_with_header(source, destination):
+    """Simpan snapshot resmi murni dengan header untuk dipakai merge."""
+    directory = os.path.dirname(destination)
+    fd, temp_path = tempfile.mkstemp(prefix=".radioid-original-", dir=directory)
+    try:
+        with os.fdopen(fd, "w", newline="", encoding="utf-8") as target:
+            writer = csv.writer(target, lineterminator="\\n")
+            writer.writerow(HEADER)
+            with open(source, newline="", encoding="utf-8-sig") as original:
+                reader = csv.reader(original)
+                first = next(reader, None)
+                if first != HEADER and first is not None:
+                    writer.writerow(first)
+                for row in reader:
+                    writer.writerow(row)
+            target.flush()
+            os.fsync(target.fileno())
+        os.chmod(temp_path, 0o644)
+        os.replace(temp_path, destination)
+    except Exception:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
+        raise
+
+def main():
+    if not os.path.isfile(MARKER):
+        raise RuntimeError(f"Penanda update tidak ditemukan: {MARKER}")
+
+    current = os.stat(MARKER).st_mtime_ns
+    previous = None
+    if os.path.isfile(STATE):
+        with open(STATE, encoding="ascii") as state_file:
+            value = state_file.read().strip()
+            if value.isdigit():
+                previous = int(value)
+
+    if previous == current:
+        print("Tidak ada pembaruan resmi baru. Penggabungan dilewati.")
+        return
+
+    if not os.path.isfile(PRIVATE):
+        raise RuntimeError(f"Database pribadi tidak ditemukan: {PRIVATE}")
+    if not os.path.isfile(SOURCE):
+        raise RuntimeError(f"Database WPSD tidak ditemukan: {SOURCE}")
+
+    official_count = validate_wpsd_csv(SOURCE)
+    atomic_backup_with_header(SOURCE, BACKUP)
+    subprocess.run([MERGE], check=True)
+
+    directory = os.path.dirname(STATE)
+    fd, temp_path = tempfile.mkstemp(prefix=".hostfile-state-", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="ascii") as state_file:
+            state_file.write(str(current))
+            state_file.flush()
+            os.fsync(state_file.fileno())
+        os.chmod(temp_path, 0o644)
+        os.replace(temp_path, STATE)
+    except Exception:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
+        raise
+
+    print(f"Post-update berhasil. Database resmi: {official_count} baris.")
+    print(f"Snapshot resmi murni: {BACKUP}")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        sys.exit(1)
