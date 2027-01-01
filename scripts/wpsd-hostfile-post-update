@@ -41,7 +41,7 @@ def atomic_backup_with_header(source, destination):
     fd, temp_path = tempfile.mkstemp(prefix=".radioid-original-", dir=directory)
     try:
         with os.fdopen(fd, "w", newline="", encoding="utf-8") as target:
-            writer = csv.writer(target, lineterminator="\\n")
+            writer = csv.writer(target)
             writer.writerow(HEADER)
             with open(source, newline="", encoding="utf-8-sig") as original:
                 reader = csv.reader(original)
