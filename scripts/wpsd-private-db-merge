@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Gabungkan database resmi RadioID.net dan database pribadi. Data pribadi menang."""
+import csv
+import os
+import shutil
+import sys
+import tempfile
+from datetime import datetime
+
+BASE = "/usr/local/etc/private-dmr/radioid-original.csv"
+PRIVATE = "/usr/local/etc/private-dmr/private.csv"
+OUTPUT = "/usr/local/etc/user.csv"
+BACKUP_DIR = "/usr/local/etc/private-dmr/backup"
+HEADER = ["RADIO_ID", "CALLSIGN", "FIRST_NAME", "LAST_NAME", "CITY", "STATE", "COUNTRY"]
+
+def load_database(path):
+    records = {}
+    with open(path, newline="", encoding="utf-8-sig") as stream:
+        reader = csv.reader(stream)
+        header = next(reader, None)
+        if header != HEADER:
+            raise ValueError(f"Header tidak sesuai: {path}")
+        count = 0
+        for line_number, row in enumerate(reader, start=2):
+            if len(row) != 7 or not row[0].strip().isdigit():
+                raise ValueError(f"Baris tidak valid: {path}:{line_number}")
+            radio_id = row[0].strip()
+            if radio_id in records:
+                raise ValueError(f"RADIO_ID duplikat {radio_id} pada {path}")
+            records[radio_id] = [radio_id] + [field.strip() for field in row[1:]]
+            count += 1
+    if count == 0:
+        raise ValueError(f"Database kosong: {path}")
+    return records, count
+
+def main():
+    if not os.path.isfile(BASE):
+        raise FileNotFoundError(f"Backup resmi murni belum ada: {BASE}")
+    if not os.path.isfile(PRIVATE):
+        raise FileNotFoundError(f"Database pribadi belum ada: {PRIVATE}")
+
+    official, official_count = load_database(BASE)
+    private, private_count = load_database(PRIVATE)
+    overlap = len(set(official) & set(private))
+    merged = dict(official)
+    merged.update(private)
+    rows = sorted(merged.values(), key=lambda row: int(row[0]))
+
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    if os.path.isfile(OUTPUT):
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        backup_path = os.path.join(BACKUP_DIR, f"user-before-merge-{stamp}.csv")
+        shutil.copy2(OUTPUT, backup_path)
+        print(f"Backup user.csv lama: {backup_path}")
+
+    fd, temp_path = tempfile.mkstemp(prefix=".user.csv-", dir=os.path.dirname(OUTPUT))
+    try:
+        with os.fdopen(fd, "w", newline="", encoding="utf-8") as stream:
+            csv.writer(stream, lineterminator="\\n").writerows(rows)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(temp_path, 0o644)
+        os.replace(temp_path, OUTPUT)
+    except Exception:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
+        raise
+
+    print("Penggabungan berhasil.")
+    print(f"Database resmi: {official_count}")
+    print(f"Database pribadi: {private_count}")
+    print(f"RADIO_ID yang sama (pribadi menang): {overlap}")
+    print(f"Total RADIO_ID unik: {len(rows)}")
+    print(f"Output aktif: {OUTPUT}")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        sys.exit(1)
