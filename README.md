@@ -33,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/lordrayden19/DMR-Database/main/scri
 sudo bash install.sh
 ```
 
-**Penting:** sebelum merge pertama, pastikan database resmi murni sudah dipulihkan ke `/usr/local/etc/private-dmr/radioid-original.csv`. Jangan memakai `user.csv` yang sudah berisi hasil gabungan sebagai backup resmi.
+**Penting:** installer mencoba memulihkan database resmi murni dari cache `/usr/local/etc/.hostfiles-cache/wpsd-hostfiles.tar.bz2` bila tersedia. Jika cache tidak ada, pulihkan file resmi secara manual ke `/usr/local/etc/private-dmr/radioid-original.csv`. Jangan memakai `user.csv` yang sudah berisi hasil gabungan sebagai backup resmi.
 
 Setelah backup resmi murni tersedia:
 
