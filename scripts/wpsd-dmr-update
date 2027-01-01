@@ -27,6 +27,15 @@ for name in "${FILES[@]}"; do
   install -m 0755 "$TMPDIR/$name" "$BIN/$name"
 done
 
+# Perbarui DMRIds_custom.dat di kedua lokasi WPSD.
+echo "Mengunduh DMRIds.dat terbaru..."
+curl --fail --location --silent --show-error \
+  "https://raw.githubusercontent.com/lordrayden19/DMR-Database/refs/heads/main/DMRIds.dat" \
+  -o "$TMPDIR/DMRIds_custom.dat"
+[[ -s "$TMPDIR/DMRIds_custom.dat" ]] || { echo "DMRIds.dat kosong atau gagal diunduh" >&2; exit 1; }
+install -m 0644 "$TMPDIR/DMRIds_custom.dat" /root/DMRIds_custom.dat
+install -m 0644 "$TMPDIR/DMRIds_custom.dat" /usr/local/etc/DMRIds_custom.dat
+
 systemctl daemon-reload
 echo
 echo "Script integrasi berhasil diperbarui."
