@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if [[ "$EUID" -ne 0 ]]; then
+  echo "Jalankan: sudo wpsd-dmr-update" >&2
+  exit 1
+fi
+
+BASE_URL="https://raw.githubusercontent.com/lordrayden19/DMR-Database/main/scripts"
+BIN="/usr/local/sbin"
+TMPDIR="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR"' EXIT
+FILES=(wpsd-private-db-merge wpsd-hostfile-post-update update-private-db.sh backup.sh wpsd-dmr-status)
+
+command -v curl >/dev/null || { echo "curl belum terpasang" >&2; exit 1; }
+command -v python3 >/dev/null || { echo "python3 belum terpasang" >&2; exit 1; }
+
+for name in "${FILES[@]}"; do
+  curl --fail --location --silent --show-error "$BASE_URL/$name" -o "$TMPDIR/$name"
+  [[ -s "$TMPDIR/$name" ]] || { echo "File kosong: $name" >&2; exit 1; }
+done
+python3 -m py_compile "$TMPDIR/wpsd-private-db-merge" "$TMPDIR/wpsd-hostfile-post-update" "$TMPDIR/wpsd-dmr-status"
+
+install -d "$BIN"
+for name in "${FILES[@]}"; do
+  install -m 0755 "$TMPDIR/$name" "$BIN/$name"
+done
+
+systemctl daemon-reload
+echo "Script integrasi berhasil diperbarui dari GitHub."
+"$BIN/wpsd-private-db-merge"
+echo "Pembaruan script dan pemeriksaan merge selesai."
