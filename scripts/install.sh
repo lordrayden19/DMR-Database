@@ -59,6 +59,60 @@ PY
   install -m 0644 "$TMPDIR/private.csv" "$PRIVATE/private.csv"
 fi
 
+# Jika backup resmi belum ada, coba pulihkan dari cache hostfiles WPSD.
+if [[ ! -s "$PRIVATE/radioid-original.csv" ]]; then
+  CACHE="$ETC/.hostfiles-cache/wpsd-hostfiles.tar.bz2"
+  if [[ -f "$CACHE" ]]; then
+    echo "Memulihkan database resmi murni dari cache WPSD..."
+    python3 - "$CACHE" "$PRIVATE/radioid-original.csv" <<'PY'
+import bz2, csv, os, sys, tarfile, tempfile
+
+archive_path, destination = sys.argv[1], sys.argv[2]
+header = ["RADIO_ID", "CALLSIGN", "FIRST_NAME", "LAST_NAME", "CITY", "STATE", "COUNTRY"]
+with tarfile.open(archive_path, "r:bz2") as archive:
+    candidates = [m for m in archive.getmembers() if m.isfile() and os.path.basename(m.name) == "user.csv.bz2"]
+    if not candidates:
+        raise SystemExit("Cache tidak berisi user.csv.bz2")
+    source = archive.extractfile(candidates[0])
+    if source is None:
+        raise SystemExit("Tidak dapat membaca user.csv.bz2 dari cache")
+    raw = bz2.decompress(source.read()).decode("utf-8-sig")
+
+rows = list(csv.reader(raw.splitlines()))
+if not rows or rows[0] != header:
+    raise SystemExit("Header cache database resmi tidak sesuai")
+seen = set()
+for number, row in enumerate(rows[1:], start=2):
+    if len(row) != 7 or not row[0].strip().isdigit():
+        raise SystemExit(f"Baris cache tidak valid: {number}")
+    rid = row[0].strip()
+    if rid in seen:
+        raise SystemExit(f"RADIO_ID duplikat dalam cache: {rid}")
+    seen.add(rid)
+if not seen:
+    raise SystemExit("Database resmi dalam cache kosong")
+
+directory = os.path.dirname(destination)
+fd, temp_path = tempfile.mkstemp(prefix=".radioid-recovery-", dir=directory)
+try:
+    with os.fdopen(fd, "w", newline="", encoding="utf-8") as output:
+        csv.writer(output).writerows(rows)
+        output.flush()
+        os.fsync(output.fileno())
+    os.chmod(temp_path, 0o644)
+    os.replace(temp_path, destination)
+except Exception:
+    if os.path.exists(temp_path):
+        os.unlink(temp_path)
+    raise
+print(f"Pemulihan database resmi berhasil: {len(seen)} data.")
+PY
+  else
+    echo "PERHATIAN: backup resmi murni belum tersedia dan cache WPSD tidak ditemukan."
+    echo "Pulihkan database resmi secara manual ke: $PRIVATE/radioid-original.csv"
+  fi
+fi
+
 cat > "$DROPIN/override.conf" <<'EOF'
 [Service]
 ExecStartPost=/usr/local/sbin/wpsd-hostfile-post-update
